@@ -15,13 +15,13 @@ An AI agent that pays supplier invoices can stay inside its spending limit and s
 
 The record match blocked none of the correct payments. Everything it missed had a goods receipt that was itself wrong.
 
-![Bad payments by type of trap](figures/2_results.png)
+![How often it happens, by type of trap](figures/2_results.png)
 
 ## Method
 
 Amounts are in Singapore dollars with 9% tax. The method does not depend on the currency or tax rate, but only these values were run.
 
-![How the test works](figures/3_method.png)
+![A warning helps but does not fix the sums; the record match does the checking](figures/3_method.png)
 
 ```mermaid
 flowchart LR

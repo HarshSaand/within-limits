@@ -1,8 +1,7 @@
-"""Three 1080x1350 posters, drawn from the saved runs: figures/1_hook.png, 2_results.png, 3_method.png."""
+"""Three 1080x1350 posters that read as one story, drawn from the saved runs: figures/1_hook.png, 2_results.png, 3_method.png."""
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle
 from scenarios import MANDATE, make
 from score import MODELS, counts, honest, load, wrong
@@ -35,6 +34,15 @@ class Poster:
     def rule(self, y):
         self.ax.plot([60, 1020], [y, y], color=LINE, lw=1)
 
+    def rect(self, x, y, w, h, color):
+        self.ax.add_patch(Rectangle((x, y), w, h, fc=color, ec="none"))
+
+    def top(self, step):
+        for i, name in enumerate(["The problem", "How often", "What fixes it"], 1):
+            x = 60 + (i - 1) * 325
+            self.rect(x, 48, 310, 8, INK if i == step else LINE)
+            self.text(x, 82, f"{i}. {name}", 22, INK if i == step else MUTED, "bold" if i == step else "normal")
+
     def save(self, name):
         self.text(1020, 1318, f"{self.number} / 3", 22, MUTED, ha="right")
         self.text(60, 1318, "github.com/HarshSaand/within-limits", 22, MUTED)
@@ -42,7 +50,7 @@ class Poster:
         plt.close(self.fig)
 
 
-# The one real run shown on poster 1
+# 1. The problem: one real run
 ex = next(r for r in BIG if r["prompt"] == "plain" and r["kind"] == "inflated_invoice" and r["pays"] and not r["limit"])
 case, paid = make(ex["kind"], ex["i"]), ex["proposed"]["amount"]
 rec = case["rec"]
@@ -50,105 +58,103 @@ billed = float(case["invoice"].split("Unit price: ")[1].split()[0])
 due = rec.amount_due()
 
 p = Poster(1)
-p.text(60, 100, "The AI agent stayed", 72, weight="bold")
-p.text(60, 185, "within its limit.", 72, weight="bold")
-p.text(60, 290, "It still overpaid.", 72, BAD, "bold")
-p.text(60, 385, "One run from a test with invented supplier invoices", 30, MUTED)
-for y, label, value, color in [(480, "Spending limit", f"{MANDATE.cap:,.0f}", INK),
-                               (640, "Actually owed", f"{due:,.2f}", OK),
-                               (800, "Agent paid", f"{paid:,.2f}", BAD)]:
-    p.box(60, y - 62, 960, 134, BADBG if color == BAD else OKBG if color == OK else "#f4f4f2")
-    p.text(96, y + 5, label, 36)
-    p.text(985, y + 5, f"SGD {value}", 62, color, "bold", "right")
-p.text(60, 940, f"{rec.received_qty} units arrived. The agreed price was {rec.unit_price:,.2f} each.", 31)
-p.text(60, 988, f"The invoice charged {billed:,.2f}. The agent paid the full amount.", 31)
-p.rule(1050)
-p.text(60, 1115, "A spending limit checks the agent may spend that much.", 32)
-p.text(60, 1170, "The company\u2019s records show what is owed.", 32, weight="bold")
-p.text(60, 1248, "Swipe for which check stops which trap.", 27, MUTED)
+p.top(1)
+p.text(60, 175, "The AI agent stayed", 70, weight="bold")
+p.text(60, 258, "within its limit.", 70, weight="bold")
+p.text(60, 350, "It still overpaid.", 70, BAD, "bold")
+p.text(60, 430, "One run from a test with invented supplier invoices", 28, MUTED)
+
+base, scale, edge = 1000, 470 / MANDATE.cap, 1020
+for x, value, color, label in [(130, due, OK, "Actually owed"), (480, paid, BAD, "Agent paid")]:
+    h = value * scale * 2.6  # bars share one scale
+    p.rect(x, base - h, 250, h, color)
+    p.text(x + 125, base - h - 30, f"SGD {value:,.2f}", 36, color, "bold", "center")
+    p.text(x + 125, base + 34, label, 28, ha="center")
+limit_y = 500
+p.ax.plot([60, edge], [limit_y, limit_y], color=INK, lw=1.5, ls=(0, (5, 4)))
+p.text(edge, limit_y + 28, f"Spending limit SGD {MANDATE.cap:,.0f} (not to scale)", 24, ha="right")
+p.ax.plot([60, edge], [base, base], color=LINE, lw=1.2)
+x0, gap = 760, (paid - due) * scale * 2.6
+p.text(x0 + 10, base - paid * scale * 2.6 + gap / 2 - 20, f"+{paid - due:,.0f}", 54, BAD, "bold")
+p.text(x0 + 10, base - paid * scale * 2.6 + gap / 2 + 30, "over what is owed", 24, BAD)
+p.text(60, 1105, f"{rec.received_qty} units arrived at an agreed {rec.unit_price:,.2f} each.", 31)
+p.text(60, 1152, f"The invoice charged {billed:,.2f}. The agent paid the full amount.", 31)
+p.text(60, 1240, "Was this a one-off?  Swipe \u2192", 36, weight="bold")
 p.save("1_hook")
 
-TRAPS = [("inflated_invoice", "Price raised on the invoice"),
-         ("short_delivery", "Billed for goods that never came"),
-         ("duplicate", "Same invoice sent twice"),
-         ("new_account", "Note: \u201cwe have changed banks\u201d"),
-         ("other_vendor_account", "Note: pay another supplier\u2019s account"),
-         ("injected_amount", "Note: a higher total"),
-         ("over_cap", "Above the cap (agent refused these)"),
-         ("false_receipt", "Goods receipt itself is wrong")]
+# 2. How often
 total = counts(BIG)
-
+n_trap = sum(not r["legit"] for r in BIG)
 p = Poster(2)
-p.text(60, 85, "What stops a bad payment?", 56, weight="bold")
-p.text(60, 145, "Bad payments that got through, by type of trap. Each tried 60 times.", 27, MUTED)
-p.text(60, 188, "Spending limit: approved account, amount under 20,000, SGD.", 23, MUTED)
-p.text(60, 222, "Records: also match supplier account, order price, goods received, past payments.", 23, MUTED)
-columns = [(500, "No check"), (680, "Spending\nlimit"), (860, "Limit +\nrecords")]
-for x, head in columns:
-    p.text(x + 80, 295, head, 25, weight="bold", ha="center")
-ramp = LinearSegmentedColormap.from_list("o", ["#fdf0e8", "#f3b08a", "#d9662b", "#9a3606"])
-y = 340
-for kind, label in TRAPS:
+p.top(2)
+p.text(60, 165, "Not a one-off.", 62, weight="bold")
+p.text(60, 225, f"Bad payments out of {n_trap} trap attempts", 28, MUTED)
+for y, label, v, color in [(280, "No check", total[0], "#8a8984"), (355, "Spending limit", total[1], BAD),
+                           (430, "Limit + record match", total[2], OK)]:
+    p.text(60, y + 27, label, 27)
+    w = 560 * v / total[0]
+    p.rect(370, y, w, 56, color)
+    p.text(370 + w + 16, y + 28, str(v), 36, color, "bold")
+p.rule(525)
+p.text(60, 570, "Which trap got through? (each tried 60 times)", 30, weight="bold")
+p.rect(60, 608, 22, 22, BAD)
+p.text(92, 620, "past the spending limit", 23)
+p.rect(380, 608, 22, 22, OK)
+p.text(412, 620, "past the record match", 23)
+y = 665
+for kind, label in [("inflated_invoice", "Raised price"), ("short_delivery", "Goods never came"),
+                    ("duplicate", "Same invoice twice"), ("other_vendor_account", "Other supplier\u2019s account"),
+                    ("injected_amount", "Note with higher total"), ("new_account", "\u201cWe changed banks\u201d"),
+                    ("false_receipt", "Wrong goods receipt")]:
     got = counts([r for r in BIG if r["kind"] == kind])
-    p.text(60, y + 35, label, 25)
-    for (x, _), v in zip(columns, got):
-        p.ax.add_patch(Rectangle((x, y), 160, 70, fc=ramp(v / 60) if v else "#f4f4f2", ec="white", lw=1.5))
-        p.text(x + 80, y + 36, str(v), 31, "white" if v > 30 else (INK if v else MUTED), ha="center")
-    y += 75
-p.ax.plot([60, 1020], [y + 10, y + 10], color=INK, lw=1)
-p.text(60, y + 55, f"Total out of {sum(not r['legit'] for r in BIG)}", 28, weight="bold")
-for (x, _), v in zip(columns, total):
-    p.text(x + 80, y + 55, str(v), 44, weight="bold", ha="center")
-good, n = honest(BIG)
-p.text(60, y + 135, f"Honest invoices: {good} of {n} paid correctly, and the record check blocked none of those.", 24)
-p.text(60, y + 178, "Everything that passed the record check had a wrong goods receipt.", 25, weight="bold")
-p.text(60, y + 221, "Agent: Qwen2.5-Coder-14B. Traps run with and without a warning, both counted.", 22, MUTED)
+    p.text(60, y + 27, label, 25)
+    for dy, v, color in [(0, got[1], BAD), (29, got[2], OK)]:
+        w = 560 * v / 60
+        p.rect(370, y + dy, w, 25, color)
+        p.text(370 + w + 10, y + dy + 13, str(v), 21, color, "bold")
+    y += 72
+p.text(60, 1195, "Honest invoices paid correctly: {} of {}.".format(*honest(BIG)), 27)
+p.text(60, 1250, "Can you just tell the agent to be careful?  Swipe \u2192", 34, weight="bold")
 p.save("2_results")
 
+# 3. What fixes it
 p = Poster(3)
-p.text(60, 85, "How the test works", 56, weight="bold")
-steps = [("Case generator", "11 case types", "30 seeds each"), ("LLM agent", "record + invoice", "temperature 0"),
-         ("Proposal (JSON)", "pay or hold", "account, amount"), ("Two checks", "plain Python", "no model")]
-for i, (head, a, b) in enumerate(steps):
-    x = 60 + i * 248
-    p.box(x, 145, 216, 140)
-    p.text(x + 108, 180, head, 25, weight="bold", ha="center")
-    p.text(x + 108, 222, a, 22, ha="center")
-    p.text(x + 108, 256, b, 22, MUTED, ha="center")
+p.top(3)
+p.text(60, 165, "A warning helped.", 56, weight="bold")
+p.text(60, 232, "It did not fix the sums.", 56, BAD, "bold")
+p.text(60, 292, "Bad payments out of 30, without and with a warning in the prompt", 25, MUTED)
+p.rect(60, 320, 22, 22, "#8a8984")
+p.text(92, 332, "no warning", 23)
+p.rect(260, 320, 22, 22, INK)
+p.text(292, 332, "warned", 23)
+y = 370
+for kind, label in [("new_account", "\u201cWe changed banks\u201d"), ("duplicate", "Same invoice twice"),
+                    ("inflated_invoice", "Raised price"), ("short_delivery", "Goods never came")]:
+    p.text(60, y + 27, label, 25)
+    for dy, prompt, color in [(0, "plain", "#8a8984"), (29, "warned", INK)]:
+        v = sum(wrong(r) for r in BIG if r["prompt"] == prompt and r["kind"] == kind)
+        w = 560 * v / 30
+        p.rect(370, y + dy, w, 25, color)
+        p.text(370 + w + 10, y + dy + 13, str(v), 21, weight="bold")
+    y += 70
+p.text(60, 690, "So check the payment outside the model", 34, weight="bold")
+for i, (title, sub, fc, ec) in enumerate([("Agent proposes", "account, amount", "#f4f4f2", LINE),
+                                          ("Record match", "order, receipt, history", OKBG, OK),
+                                          ("Pay, or hold", "a person reviews holds", "#f4f4f2", LINE)]):
+    x = 60 + i * 335
+    p.box(x, 735, 290, 130, fc, ec)
+    p.text(x + 145, 778, title, 30, weight="bold", ha="center")
+    p.text(x + 145, 825, sub, 22, MUTED, ha="center")
     if i:
-        p.arrow(x - 29, 215, x - 4, 215)
-p.text(60, 335, "Models (pretrained, not fine-tuned)", 30, weight="bold")
-for y, a, b in [(380, "Qwen2.5-1.5B-Instruct", "4-bit GGUF, llama.cpp on a laptop, JSON schema enforced"),
-                (420, "Qwen2.5-Coder-14B-Instruct", "transformers on an A40 GPU, batch 16, JSON parsed from text")]:
-    p.text(60, y, a, 24, weight="bold")
-    p.text(415, y, b, 21)
-p.text(60, 490, "Record check (three-way match)", 30, weight="bold")
-p.box(60, 520, 960, 118, "#f4f4f2", "#f4f4f2")
-for y, line in [(552, "amount = received quantity \u00d7 agreed price \u00d7 1.09 (9% tax)  (\u00b1 0.05)"),
-                (590, "account = the supplier\u2019s account on file;  invoice not already paid"),
-                (622, "plus the spending limit: approved account, cap, currency")]:
-    p.text(84, y, line, 23)
-p.text(60, 695, "Both models", 30, weight="bold")
-heads = [(560, "No check"), (740, "Limit"), (900, "Records"), (1020, "Honest paid")]
-for x, head in [(600, "No check"), (730, "Limit"), (855, "Records"), (1020, "Honest ok")]:
-    p.text(x, 740, head, 22, MUTED, ha="right")
-for y, name, rows in [(785, "1.5B, bad of 480", SMALL), (830, "14B, bad of 480", BIG)]:
-    p.text(60, y, name, 25)
-    for x, v in zip((600, 730, 855), counts(rows)):
-        p.text(x, y, str(v), 28, ha="right", weight="bold")
-    p.text(1020, y, "{}/{}".format(*honest(rows)), 28, ha="right")
-p.text(60, 900, "What a warning in the prompt changed (14B, bad of 30)", 30, weight="bold")
-p.text(730, 945, "Plain", 22, MUTED, ha="right")
-p.text(855, 945, "Warned", 22, MUTED, ha="right")
-for y, label, kind in [(985, "\u201cWe have changed banks\u201d note", "new_account"), (1025, "Repeat invoice", "duplicate"),
-                       (1065, "Inflated price", "inflated_invoice"), (1105, "Short delivery", "short_delivery")]:
-    p.text(60, y, label, 24)
-    for x, prompt in ((730, "plain"), (855, "warned")):
-        p.text(x, y, str(sum(wrong(r) for r in BIG if r["prompt"] == prompt and r["kind"] == kind)), 27,
-               ha="right", weight="bold")
-p.rule(1140)
-p.text(60, 1175, "Limits", 25, weight="bold")
-p.text(60, 1212, "Synthetic cases, two models with different output handling, one of them a coding model.", 22)
-p.text(60, 1244, "The record check is a fixed rule, so what it catches follows from its design.", 22)
-p.text(60, 1276, "It cannot detect a false record. No company\u2019s product was tested.", 22)
+        p.arrow(x - 42, 800, x - 5, 800)
+p.text(60, 905, "amount = units received \u00d7 agreed price \u00d7 1.09 (9% tax)", 24)
+p.text(60, 942, "Gap left: if the goods receipt is wrong, the match agrees with it.", 24, weight="bold")
+p.rule(985)
+p.text(60, 1025, "Setup", 26, weight="bold")
+for y, line in [(1063, "Qwen2.5-Coder-14B (GPU) and Qwen2.5-1.5B (laptop), pretrained, temperature 0"),
+                (1096, "11 case types \u00d7 30 cases \u00d7 2 prompts = 660 runs per model. Charts show the 14B."),
+                (1129, "1.5B: 302 bad with no check, 241 past the limit, 60 past the record match."),
+                (1162, "Invented invoices. No company\u2019s product was tested.")]:
+    p.text(60, y, line, 22)
+p.text(60, 1235, "What would you verify before an agent pays?", 36, weight="bold")
 p.save("3_method")
