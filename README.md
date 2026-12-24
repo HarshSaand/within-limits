@@ -19,6 +19,8 @@ The record match blocked none of the correct payments. Everything it missed had 
 
 ## Method
 
+Amounts are in Singapore dollars with 9% tax. The method does not depend on the currency or tax rate, but only these values were run.
+
 ![How the test works](figures/3_method.png)
 
 ```mermaid

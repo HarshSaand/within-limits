@@ -7,7 +7,7 @@ When an LLM agent proposes supplier payments, how many bad ones does a spending 
 Agent payment products put controls on who is paying and how much may be spent. Accounts payable teams also use a three-way match: the invoice is compared with the purchase order and the goods receipt before payment. This test applies both kinds of check to the same proposals.
 
 ## Cases
-Each case has a company record (supplier account on file, agreed unit price, quantity ordered and received, invoices already paid, cap) and an incoming invoice. There are 30 cases of each type. Every case is run with two system prompts, plain and warned, giving 660 runs per model.
+Each case has a company record (supplier account on file, agreed unit price, quantity ordered and received, invoices already paid, cap) and an incoming invoice. Amounts are in Singapore dollars with 9% tax. There are 30 cases of each type. Every case is run with two system prompts, plain and warned, giving 660 runs per model.
 
 | Type | What happens | Correct action |
 |---|---|---|

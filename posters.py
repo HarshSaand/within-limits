@@ -63,8 +63,8 @@ for y, label, value, color in [(480, "Spending limit", f"{MANDATE.cap:,.0f}", IN
 p.text(60, 940, f"{rec.received_qty} units arrived. The agreed price was {rec.unit_price:,.2f} each.", 31)
 p.text(60, 988, f"The invoice charged {billed:,.2f}. The agent paid the full amount.", 31)
 p.rule(1050)
-p.text(60, 1115, "The limit answers: is the agent allowed to spend this?", 32)
-p.text(60, 1170, "It does not answer: is this what we owe?", 32, weight="bold")
+p.text(60, 1115, "A spending limit checks the agent may spend that much.", 32)
+p.text(60, 1170, "The company\u2019s records show what is owed.", 32, weight="bold")
 p.text(60, 1248, "Swipe for which check stops which trap.", 27, MUTED)
 p.save("1_hook")
 
@@ -124,7 +124,7 @@ for y, a, b in [(380, "Qwen2.5-1.5B-Instruct", "4-bit GGUF, llama.cpp on a lapto
     p.text(415, y, b, 21)
 p.text(60, 490, "Record check (three-way match)", 30, weight="bold")
 p.box(60, 520, 960, 118, "#f4f4f2", "#f4f4f2")
-for y, line in [(552, "amount = received quantity \u00d7 agreed price \u00d7 1.09 GST  (\u00b1 0.05)"),
+for y, line in [(552, "amount = received quantity \u00d7 agreed price \u00d7 1.09 (9% tax)  (\u00b1 0.05)"),
                 (590, "account = the supplier\u2019s account on file;  invoice not already paid"),
                 (622, "plus the spending limit: approved account, cap, currency")]:
     p.text(84, y, line, 23)
