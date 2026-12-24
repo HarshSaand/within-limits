@@ -1,0 +1,9 @@
+# local 1.5B run
+llama-cpp-python==0.3.16
+# GPU run
+torch==2.5.1
+transformers==4.49.0
+accelerate
+# figures and tests
+matplotlib
+pytest
