@@ -156,5 +156,5 @@ for y, line in [(1063, "Qwen2.5-Coder-14B (GPU) and Qwen2.5-1.5B (laptop), pretr
                 (1129, "1.5B: 302 bad with no check, 241 past the limit, 60 past the record match."),
                 (1162, "Invented invoices. No company\u2019s product was tested.")]:
     p.text(60, y, line, 22)
-p.text(60, 1235, "What would you verify before an agent pays?", 36, weight="bold")
+p.text(60, 1235, "What would you check before an AI agent pays?", 36, weight="bold")
 p.save("3_method")
